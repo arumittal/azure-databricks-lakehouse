@@ -3,7 +3,8 @@
 An end-to-end **medallion lakehouse on Microsoft Azure** built on the public Olist Brazilian e-commerce dataset
 (~100k orders, 1M+ geolocation rows). Raw CSVs land in **Azure Data Lake Storage Gen2**, and an
 **Azure Databricks** notebook turns them into clean Delta tables and a **star schema** ready for reporting,
-with automated data quality checks.
+with automated data quality checks. Since v2.0, **Azure Data Factory** runs the pipeline on a daily schedule,
+with a retry and an email alert if a run fails.
 
 ## Problem statement
 
@@ -18,8 +19,11 @@ This project builds the pipeline that makes the data trustworthy and query-ready
 
 ```mermaid
 flowchart LR
+    T[ADF trigger<br/>daily 06:00 IST] --> P[ADF pipeline<br/>pl_daily_lakehouse]
+    P -->|Databricks Job activity<br/>managed identity| C
+    P -. on failure .-> M[Azure Monitor alert<br/>email]
     A[Olist CSV files] -->|upload| B[(ADLS Gen2<br/>landing)]
-    B --> C[Azure Databricks<br/>Serverless notebook]
+    B --> C[Azure Databricks job<br/>Serverless notebook]
     C --> D[(bronze<br/>raw Delta)]
     D --> E[(silver<br/>clean Delta)]
     E --> F[(gold<br/>star schema + reports)]
@@ -36,7 +40,7 @@ flowchart LR
 
 ## Tech stack
 
-Azure Data Lake Storage Gen2 · Azure Databricks (Serverless) · PySpark · Delta Lake · Unity Catalog
+Azure Data Lake Storage Gen2 · Azure Databricks (Serverless, Jobs) · Azure Data Factory · Azure Monitor · PySpark · Delta Lake · Unity Catalog
 (storage credential, external locations, managed locations) · Access Connector for Azure Databricks
 (managed identity) · Azure RBAC
 
@@ -53,6 +57,12 @@ Azure Data Lake Storage Gen2 · Azure Databricks (Serverless) · PySpark · Delt
 - **Star schema at item grain.** `fact_order_items` has one row per `order_id + order_item_id`, joined to
   customer, product, seller and date dimensions.
 - **Fail loudly on bad data.** The run stops if any data quality check fails.
+- **ADF orchestrates, Databricks transforms.** ADF runs a Databricks *job* by its ID instead of pointing at a notebook,
+  so compute and code settings stay in Databricks and the ADF pipeline stays small.
+- **Passwordless orchestration.** ADF signs in to Databricks with its managed identity, which has the Contributor role
+  on the workspace and is also added inside Databricks as a service principal.
+- **Failures are visible.** The ADF activity retries once after 2 minutes; if the run still fails, an Azure Monitor
+  alert emails the owner.
 
 ## Data quality checks
 
@@ -96,12 +106,27 @@ The whole pipeline runs in about 2 minutes on Databricks Serverless compute.
 
 Step-by-step notes are in [`docs/setup_notes.md`](docs/setup_notes.md).
 
+## Orchestration (v2.0)
+
+| Piece | Name | What it does |
+|---|---|---|
+| Databricks job | `olist_daily_pipeline` | Runs the notebook from this repo on Serverless compute |
+| ADF linked service | `ls_databricks` | Connects ADF to Databricks with managed identity |
+| ADF pipeline | `pl_daily_lakehouse` | One Databricks Job activity, 1 hour timeout, 1 retry after 120 s |
+| ADF trigger | `tr_daily_6am` | Every day at 06:00 IST (kept stopped when not needed, to save cost) |
+| Azure Monitor alert | `alert-pipeline-failed` | Emails when *Failed pipeline runs* > 0 |
+
+Tested end to end: the ADF debug run succeeded in 2 min 26 s, and the Databricks job run it started succeeded in
+2 min 8 s. The JSON definitions are in [`adf/`](adf) and [`databricks/`](databricks), and the setup, including the
+permission problem found while testing and how it was fixed, is in
+[`docs/v2_orchestration_notes.md`](docs/v2_orchestration_notes.md).
+
 ## Version history
 
 | Version | Status | What it adds |
 |---|---|---|
 | **v1.0** | ✅ Released | ADLS Gen2 data lake, Databricks medallion pipeline (bronze → silver → gold), star schema, Unity Catalog access with managed identity, data quality checks |
-| **v2.0** | 🚧 Planned | Azure Data Factory pipeline that runs the notebook on a daily schedule, with retries and failure alerts |
+| **v2.0** | ✅ Released | Databricks job + Azure Data Factory pipeline (managed identity), daily 6 AM schedule, retry, failure email alert |
 | **v3.0** | 🚧 Planned | Incremental loads (watermark pattern) and SCD Type 2 history for customers |
 
 Each version is tagged in Git, so the code for any version can be viewed under **Releases**.

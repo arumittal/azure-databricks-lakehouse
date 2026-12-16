@@ -1,0 +1,30 @@
+{
+    "name": "tr_daily_6am",
+    "properties": {
+        "description": "Runs the Olist lakehouse pipeline daily at 6 AM IST",
+        "annotations": [],
+        "runtimeState": "Stopped",
+        "pipelines": [
+            {
+                "pipelineReference": {
+                    "referenceName": "pl_daily_lakehouse",
+                    "type": "PipelineReference"
+                }
+            }
+        ],
+        "type": "ScheduleTrigger",
+        "typeProperties": {
+            "recurrence": {
+                "frequency": "Day",
+                "interval": 1,
+                "startTime": "2026-12-17T05:25:19",
+                "timeZone": "India Standard Time",
+                "schedule": {
+                    "minutes": [0],
+                    "hours": [6]
+                }
+            }
+        }
+    },
+    "type": "Microsoft.DataFactory/factories/triggers"
+}

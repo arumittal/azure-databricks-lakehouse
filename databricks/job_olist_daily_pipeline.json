@@ -1,0 +1,19 @@
+{
+    "name": "olist_daily_pipeline",
+    "tasks": [
+        {
+            "task_key": "run_lakehouse",
+            "notebook_task": {
+                "notebook_path": "notebooks/olist_lakehouse_pipeline",
+                "source": "GIT"
+            }
+        }
+    ],
+    "git_source": {
+        "git_url": "https://github.com/arumittal/azure-databricks-lakehouse",
+        "git_provider": "gitHub",
+        "git_branch": "main"
+    },
+    "performance_target": "PERFORMANCE_OPTIMIZED",
+    "_comment": "Runs on Databricks Serverless compute, so no cluster is defined. The job is triggered by Azure Data Factory, not by a Databricks schedule."
+}

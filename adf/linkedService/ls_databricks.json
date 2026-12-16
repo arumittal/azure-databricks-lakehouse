@@ -1,0 +1,13 @@
+{
+    "name": "ls_databricks",
+    "properties": {
+        "annotations": [],
+        "type": "AzureDatabricks",
+        "typeProperties": {
+            "domain": "https://<your-workspace>.azuredatabricks.net",
+            "authentication": "MSI",
+            "workspaceResourceId": "/subscriptions/<subscription-id>/resourceGroups/rg-retail-data-platform/providers/Microsoft.Databricks/workspaces/dbw-retail"
+        }
+    },
+    "type": "Microsoft.DataFactory/factories/linkedservices"
+}

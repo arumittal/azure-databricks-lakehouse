@@ -1,0 +1,32 @@
+{
+    "name": "pl_daily_lakehouse",
+    "properties": {
+        "activities": [
+            {
+                "name": "RunLakehouseJob",
+                "type": "DatabricksJob",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.01:00:00",
+                    "retry": 1,
+                    "retryIntervalInSeconds": 120,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "jobId": {
+                        "value": "<DATABRICKS_JOB_ID>",
+                        "type": "Expression"
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "ls_databricks",
+                    "type": "LinkedServiceReference"
+                }
+            }
+        ],
+        "annotations": []
+    },
+    "type": "Microsoft.DataFactory/factories/pipelines"
+}
